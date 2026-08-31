@@ -1,8 +1,8 @@
-# XFMT - Type-safe string formatting written by c11
+# XFMT - Type-safe string formatting written by c11 
 
-xfmt is a lightweight,zero-dependency c11 library for type-safe string formatting.
+xfmt is a lightweight,zero-dependency c11 library for type-safe string formatting. \
 
-It provides "{}" styles,width/precision control,indexing and base conversions(binary,octal and hex).
+It provides "{}" styles,width/precision control,indexing and base conversions(binary,octal and hex). \
 
 ## Feature
 
@@ -25,7 +25,8 @@ It provides "{}" styles,width/precision control,indexing and base conversions(bi
     └── README.md
 
 ## How-to-build
-    You can just input xmake for compiling,and it will output test result(see test/test.c)
+
+You can just input xmake for compiling,and it will output test result(see test/test.c)
 
     ```bash
     xmake
@@ -67,6 +68,6 @@ It provides "{}" styles,width/precision control,indexing and base conversions(bi
     MIT License(see LICENSE for details)
 
 **Note:**
->This is my first time uploading an open-source project.
->Sorry for any inconvenience, and thanks for your understanding!
+>This is my first time uploading an open-source project. \
+>Sorry for any inconvenience, and thanks for your understanding! \
 >QwQ
