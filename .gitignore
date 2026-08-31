@@ -1,0 +1,31 @@
+#build object
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+*.dll
+*.out
+test_xfmt
+*.dSYM/
+
+#compiler temp files
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+.xmake/
+
+#build directory
+build/
+bin/
+obj/
+
+#log files
+*.log
+
+#debug files
+core*
+*.core
+

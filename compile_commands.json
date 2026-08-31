@@ -1,0 +1,26 @@
+[
+{
+  "directory": "/home/zpf/zpf/Projects/xformat",
+  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/test_xfmt/linux/x86_64/release/test/test.c.o", "test/test.c"],
+  "file": "test/test.c"
+},
+{
+  "directory": "/home/zpf/zpf/Projects/xformat",
+  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o", "src/xfmt.c"],
+  "file": "src/xfmt.c"
+},
+{
+  "directory": "/home/zpf/zpf/Projects/xformat",
+  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o", "src/xstr.c"],
+  "file": "src/xstr.c"
+},
+{
+  "directory": "/home/zpf/zpf/Projects/xformat",
+  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/tool.c.o", "src/tool.c"],
+  "file": "src/tool.c"
+},
+{
+  "directory": "/home/zpf/zpf/Projects/xformat",
+  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o", "src/xmem.c"],
+  "file": "src/xmem.c"
+}]
