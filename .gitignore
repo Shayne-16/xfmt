@@ -16,6 +16,7 @@ test_xfmt
 .vscode/
 .idea/
 .xmake/
+.cache/
 
 #build directory
 build/

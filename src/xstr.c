@@ -1,6 +1,5 @@
 #include "xstr.h"
 #include "xmem.h"
-#include "tool.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -8,6 +7,7 @@
 #include <ctype.h>
 #include <stdarg.h>
 
+#define xmin(a,b) ((a)>(b)?(b):(a))
 
 static inline xstrhdr* get_hdr(char *str)
 {
