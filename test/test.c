@@ -346,6 +346,22 @@ static int test_error_args_null(void) {
     return 0;
 }
 
+static int test_ptr(void) {
+    TEST_BEGIN("Pointer {p} {P}");
+    xstr s = xstr_create();
+    if (!s) TEST_FAIL("xstr_create failed");
+    int dummy = 42;
+    FmtData args[] = { ANYTYPE((void*)&dummy) };
+    size_t written = xformat(s, "{p} {P}", args, 1);
+    if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
+    // 无法精确断言地址值，只检查格式：应包含 "0x" 且长度 > 0
+    if (strstr(s, "0x") == NULL) { xstr_free(s); TEST_FAIL("missing 0x prefix"); }
+    if (xstr_len(s) < 10) { xstr_free(s); TEST_FAIL("output too short"); }
+    xstr_free(s);
+    TEST_PASS("Pointer");
+    return 0;
+}
+
 /* ============================================================
  * 主函数
  * ============================================================ */
@@ -375,6 +391,7 @@ int main(void) {
         test_error_buffer_null,
         test_error_fmt_null,
         test_error_args_null,
+        test_ptr
     };
     int num_tests = sizeof(tests) / sizeof(test_func);
     int passed = 0;

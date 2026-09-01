@@ -35,3 +35,4 @@ task("install")
         usage = "xmake install",
         description = "Install xfmt headers and library"
     })
+task_end()

@@ -26,11 +26,6 @@
 },
 {
   "directory": "/home/zpf/zpf/Projects/xfmt",
-  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xfmt_core.c.o", "src/xfmt_core.c"],
-  "file": "src/xfmt_core.c"
-},
-{
-  "directory": "/home/zpf/zpf/Projects/xfmt",
   "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o", "src/xmem.c"],
   "file": "src/xmem.c"
 }]

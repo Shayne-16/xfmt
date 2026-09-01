@@ -16,6 +16,9 @@ bool check_type(char type,FmtType arg_type)
             return arg_type == FMT_DOUBLE;
         case 's':
             return arg_type == FMT_STR;
+        case 'p':
+        case 'P':
+            return arg_type == FMT_PTR;
         default:
             return false;
     }
@@ -23,8 +26,10 @@ bool check_type(char type,FmtType arg_type)
 
 bool check_char(char ch)
 {
-    return ch == 'd' || ch == 'u' || ch == 'f' ||
+    return
+    ch == 'd' || ch == 'u' || ch == 'f' ||
     ch == 's' || ch == 'b' || ch == 'o' ||
-    ch == 'x' || ch == 'X';
+    ch == 'x' || ch == 'X' ||
+    ch == 'p' || ch == 'P';
 }
 

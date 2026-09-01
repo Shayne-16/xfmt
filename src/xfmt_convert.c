@@ -1,5 +1,8 @@
 
+#include "xfmt.h"
 #include "xfmt_private.h"
+#include "xstr.h"
+#include <stdint.h>
 
 void uint_to_str(unsigned int num,int base,const char *digits,char *buf,int *buf_len)
 {
@@ -173,6 +176,34 @@ bool append_str(xstr buffer,const char *str)
     return (xstr_cat(buffer,str) != NULL);
 }
 
+bool append_ptr(xstr buffer,void *ptr,char type)
+{
+    if(type != 'p' && type != 'P') return false;
+    if(ptr == NULL) return false;
+    unsigned long long address = (unsigned long long)(uintptr_t)ptr;
+    const char *digits = (type == 'P')?("0123456789ABCDEF"):("0123456789abcdef");
+
+    char buf[TMP_BUFFER_SIZE];
+    int len = 0;
+    if(type == 'p')
+        if(xstr_append(buffer,"0x",2) == NULL) return false;
+
+    if(address == 0) buf[len++] = '0';
+    else
+    {
+        char tmp[TMP_BUFFER_SIZE];
+        int t = 0;
+        while(address>0)
+        {
+            tmp[t++] = digits[address & 0xF];
+            address>>=4;
+        }
+        while(t>0) buf[len++] = tmp[--t];
+    }
+
+    return (xstr_append(buffer,buf,len) != NULL);
+}
+
 bool append_any(xstr buffer,const FmtData *arg,char type,int width,int prec)
 {
     if(!check_type(type,arg->type))
@@ -191,6 +222,8 @@ bool append_any(xstr buffer,const FmtData *arg,char type,int width,int prec)
             return append_double(buffer,arg->f_val,width,prec);
         case FMT_STR:
             return append_str(buffer,arg->s_val);
+        case FMT_PTR:
+            return append_ptr(buffer,arg->p_val,type);
         default:
             return (xstr_append(buffer,"?",1) != NULL);
     }
