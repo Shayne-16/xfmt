@@ -69,25 +69,8 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
                 {
                     if(seq < cnt)
                     {
-                        const FmtData *arg = &args[seq];
-                        switch(arg->type)
-                        {
-                            case FMT_INT:
-                                if(!append_int(buffer,arg->d_val,0,'d')) return XFMT_ERROR;
-                                break;
-                            case FMT_UINT:
-                                if(!append_uint(buffer,arg->u_val,0)) return XFMT_ERROR;
-                                break;
-                            case FMT_DOUBLE:
-                                if(!append_double(buffer,arg->f_val,0,-1)) return XFMT_ERROR;
-                                break;
-                            case FMT_STR:
-                                if(!append_str(buffer,arg->s_val)) return XFMT_ERROR;
-                                break;
-                            default:
-                                if(xstr_append(buffer,"?",1) == NULL) return XFMT_ERROR;
-                                break;
-                        }
+                        //const FmtData *arg = &args[seq];
+                        if(!append_any(buffer,&args[seq],0,0,-1)) return XFMT_ERROR;
                         seq++;
                     }
                     else if(xstr_append(buffer,"?",1) == NULL) return XFMT_ERROR;
@@ -108,24 +91,9 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
                 {
                     if(arg_idx != ((size_t)-1) && arg_idx < cnt)
                     {
-                        const FmtData *arg = &args[arg_idx];
-                        switch(arg->type)
-                        {
-                            case FMT_INT:
-                                if(!append_int(buffer,arg->d_val,0,'d')) return XFMT_ERROR;
-                                break;
-                            case FMT_UINT:
-                                if(!append_uint(buffer,arg->u_val,0)) return XFMT_ERROR;
-                                break;
-                            case FMT_DOUBLE:
-                                if(!append_double(buffer,arg->f_val,0,-1)) return XFMT_ERROR;
-                                break;
-                            case FMT_STR:
-                                if(!append_str(buffer,arg->s_val)) return XFMT_ERROR;
-                                break;
-                            default:
-                                if(xstr_append(buffer,"?",1) == NULL) return XFMT_ERROR;
-                        }
+                        //const FmtData *arg = &args[arg_idx];
+                        char tmp_type = (type != 0)?(type):0;
+                        if(!append_any(buffer,&args[arg_idx],tmp_type,0,-1)) return XFMT_ERROR;
                     }
                     else if(xstr_append(buffer,"?",1) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;

@@ -178,16 +178,18 @@ bool append_str(xstr buffer,const char *str)
 
 bool append_ptr(xstr buffer,void *ptr,char type)
 {
-    if(type != 'p' && type != 'P') return false;
-    if(ptr == NULL) return false;
     unsigned long long address = (unsigned long long)(uintptr_t)ptr;
     const char *digits = (type == 'P')?("0123456789ABCDEF"):("0123456789abcdef");
 
     char buf[TMP_BUFFER_SIZE];
     int len = 0;
     if(type == 'p')
-        if(xstr_append(buffer,"0x",2) == NULL) return false;
-
+    {
+        //@Warngin: xstr_append() have a bug!When it trigger xstr_grow(),xstr pointer will be changed!
+        //if(xstr_append(buffer,"0x",2) == NULL) return false;
+        buf[len++] = '0';
+        buf[len++] = 'x';
+    }
     if(address == 0) buf[len++] = '0';
     else
     {
@@ -206,9 +208,26 @@ bool append_ptr(xstr buffer,void *ptr,char type)
 
 bool append_any(xstr buffer,const FmtData *arg,char type,int width,int prec)
 {
+    if(type == 0)
+    {
+        switch(arg->type)
+        {
+            case FMT_INT:
+                return append_int(buffer,arg->d_val,width,'d');
+            case FMT_UINT:
+                return append_uint(buffer,arg->u_val,width);
+            case FMT_DOUBLE:
+                return append_double(buffer,arg->f_val,width,prec);
+            case FMT_STR:
+                return append_str(buffer,arg->s_val);
+            case FMT_PTR:
+                return append_ptr(buffer,arg->p_val,'p');
+            default:
+                return (buffer = xstr_append(buffer,"?",1)) != NULL;
+        }
+    }
     if(!check_type(type,arg->type))
         return (xstr_append(buffer,"?",1) != NULL);
-
     switch(arg->type)
     {
         case FMT_INT:
