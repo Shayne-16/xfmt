@@ -30,3 +30,7 @@ obj/
 core*
 *.core
 
+#test
+try/
+test_*
+
