@@ -79,7 +79,7 @@ bool append_int(xstr buffer,int val,int width,char type)
         if(is_neg) res[ptr++] = '-';
         for(int i=0;i<len;++i) res[ptr++] = buf[i];
     }
-    return (xstr_append(buffer,res,ptr) != NULL);
+    return ((buffer=xstr_append(buffer,res,ptr)) != NULL);
 }
 
 bool append_uint(xstr buffer,unsigned int val,int width)
@@ -97,7 +97,7 @@ bool append_uint(xstr buffer,unsigned int val,int width)
     }
     for(int i=0;i<len;++i) res[ptr++] = buf[i];
 
-    return (xstr_append(buffer,res,ptr) != NULL);
+    return ((buffer=xstr_append(buffer,res,ptr)) != NULL);
 }
 
 bool append_double(xstr buffer,double val,int width,int prec)
@@ -168,7 +168,7 @@ bool append_double(xstr buffer,double val,int width,int prec)
     if(is_neg) res[pos++] = '-';
     for(int i=0;i<ptr;++i) res[pos++] = buf[i];
 
-    return (xstr_append(buffer,res,pos) != NULL);
+    return ((buffer=xstr_append(buffer,res,pos)) != NULL);
 }
 
 bool append_str(xstr buffer,const char *str)
@@ -185,7 +185,7 @@ bool append_ptr(xstr buffer,void *ptr,char type)
     int len = 0;
     if(type == 'p')
     {
-        //@Warngin: xstr_append() have a bug!When it trigger xstr_grow(),xstr pointer will be changed!
+        //@Warngin: xstr_append() should notice a problem!When it trigger xstr_grow(),xstr pointer will be changed!
         //if(xstr_append(buffer,"0x",2) == NULL) return false;
         buf[len++] = '0';
         buf[len++] = 'x';
@@ -203,7 +203,7 @@ bool append_ptr(xstr buffer,void *ptr,char type)
         while(t>0) buf[len++] = tmp[--t];
     }
 
-    return (xstr_append(buffer,buf,len) != NULL);
+    return ((buffer=xstr_append(buffer,buf,len)) != NULL);
 }
 
 bool append_any(xstr buffer,const FmtData *arg,char type,int width,int prec)
@@ -244,6 +244,6 @@ bool append_any(xstr buffer,const FmtData *arg,char type,int width,int prec)
         case FMT_PTR:
             return append_ptr(buffer,arg->p_val,type);
         default:
-            return (xstr_append(buffer,"?",1) != NULL);
+            return ((buffer=xstr_append(buffer,"?",1)) != NULL);
     }
 }

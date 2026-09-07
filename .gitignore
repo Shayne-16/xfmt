@@ -29,6 +29,7 @@ obj/
 #debug files
 core*
 *.core
+.gdb_history
 
 #test
 try/

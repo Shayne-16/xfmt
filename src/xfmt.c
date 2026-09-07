@@ -39,15 +39,15 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
                 {
                     if(*(p+1) == '}')
                     {
-                        if(xstr_append(buffer,"}",1) == NULL) return XFMT_ERROR;
+                        if((buffer=xstr_append(buffer,"}",1)) == NULL) return XFMT_ERROR;
                         p++;
                     }
                     else 
                     {
-                        if(xstr_append(buffer,"}",1) == NULL) return XFMT_ERROR;
+                        if((buffer=xstr_append(buffer,"}",1)) == NULL) return XFMT_ERROR;
                     }
                 }
-                else if(xstr_append(buffer,&ch,1) == NULL) return XFMT_ERROR;
+                else if((buffer=xstr_append(buffer,&ch,1)) == NULL) return XFMT_ERROR;
                 break;
             case STATE_ANALYSE:
                 if(ch >= '0' && ch <= '9')
@@ -62,7 +62,7 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
                 }
                 else if(ch == '{')
                 {
-                    if(xstr_append(buffer,"{",1) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,"{",1)) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;
                 }
                 else if(ch == '}')
@@ -73,13 +73,13 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
                         if(!append_any(buffer,&args[seq],0,0,-1)) return XFMT_ERROR;
                         seq++;
                     }
-                    else if(xstr_append(buffer,"?",1) == NULL) return XFMT_ERROR;
+                    else if((buffer=xstr_append(buffer,"?",1)) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;
                 }
                 else
                 {
-                    if(xstr_append(buffer,"{",1) == NULL) return XFMT_ERROR;
-                    if(xstr_append(buffer,&ch,1) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,"{",1)) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,&ch,1)) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;
                 }
                 break;
@@ -95,17 +95,17 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
                         char tmp_type = (type != 0)?(type):0;
                         if(!append_any(buffer,&args[arg_idx],tmp_type,0,-1)) return XFMT_ERROR;
                     }
-                    else if(xstr_append(buffer,"?",1) == NULL) return XFMT_ERROR;
+                    else if((buffer=xstr_append(buffer,"?",1)) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;
                 }
                 else if(ch == ':')
                 {
-                    if(xstr_append(buffer,"{?",2) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,"{?",2)) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;
                 }
                 else 
                 {
-                    if(xstr_append(buffer,"{?",2) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,"{?",2)) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;
                 }
                 break;
@@ -125,15 +125,15 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
                     }
                     else
                     {
-                        if(xstr_append(buffer,"?",1) == NULL) return XFMT_ERROR;
+                        if((buffer=xstr_append(buffer,"?",1)) == NULL) return XFMT_ERROR;
                     }
                     state = STATE_NORMAL;
                 }
                 else 
                 {
-                    if(xstr_append(buffer,"{",1) == NULL) return XFMT_ERROR;
-                    if(xstr_append(buffer,&type,1) == NULL) return XFMT_ERROR;
-                    if(xstr_append(buffer,&ch,1) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,"{",1)) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,&type,1)) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,&ch,1)) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;
                 }
                 break;
@@ -163,15 +163,15 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
                     }
                     else 
                     {
-                         if(xstr_append(buffer,"?",1) == NULL) return XFMT_ERROR;
+                         if((buffer=xstr_append(buffer,"?",1)) == NULL) return XFMT_ERROR;
                     }
                     state = STATE_NORMAL;
                 }
                 else 
                 {
-                    if(xstr_append(buffer,"{",1) == NULL) return XFMT_ERROR;
-                    if(xstr_append(buffer,&type,1) == NULL) return XFMT_ERROR;
-                    if(xstr_append(buffer,":",1) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,"{",1)) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,&type,1)) == NULL) return XFMT_ERROR;
+                    if((buffer=xstr_append(buffer,":",1)) == NULL) return XFMT_ERROR;
                     state = STATE_NORMAL;
                 }
                 break;
@@ -181,18 +181,18 @@ size_t xformat(xstr buffer,const char *fmt,const FmtData *args,size_t cnt)
 
     if(state == STATE_ANALYSE || state == STATE_INDEX)
     {
-        if(xstr_append(buffer,"{",1) == NULL) return XFMT_ERROR;
+        if((buffer=xstr_append(buffer,"{",1)) == NULL) return XFMT_ERROR;
     }
     else if(state == STATE_TYPE)
     {
-        if(xstr_append(buffer,"{",1) == NULL) return XFMT_ERROR;
-        if(xstr_append(buffer,&type,1) == NULL) return XFMT_ERROR;
+        if((buffer=xstr_append(buffer,"{",1)) == NULL) return XFMT_ERROR;
+        if((buffer=xstr_append(buffer,&type,1)) == NULL) return XFMT_ERROR;
     }
     else if(state == STATE_SPEC)
     {
-        if(xstr_append(buffer,"{",1) == NULL) return XFMT_ERROR;
-        if(xstr_append(buffer,&type,1) == NULL) return XFMT_ERROR;
-        if(xstr_append(buffer,":",1) == NULL) return XFMT_ERROR;
+        if((buffer=xstr_append(buffer,"{",1)) == NULL) return XFMT_ERROR;
+        if((buffer=xstr_append(buffer,&type,1)) == NULL) return XFMT_ERROR;
+        if((buffer=xstr_append(buffer,":",1)) == NULL) return XFMT_ERROR;
     }
     
     size_t new_len = xstr_len(buffer);
