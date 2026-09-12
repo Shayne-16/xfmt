@@ -369,8 +369,9 @@ static int test_long_string(void) {
 
     // 构造一个很长的格式字符串：重复 100 次 "{d} "
     char fmt[512] = {0};
+    //@Notice: xfmt目前不支持类python推导{d}的功能,如果要反复使用同一个参数,请显示指明index,如{0d}
     for (int i = 0; i < 100; i++) {
-        strcat(fmt, "{d} ");
+        strcat(fmt, "{0d} ");
     }
     // 参数：任意整数
     FmtData args[] = { ANYTYPE(42) };
@@ -381,6 +382,7 @@ static int test_long_string(void) {
     // 验证结果长度：预期 100 个 "42 "，长度为 100 * 3 = 300
     if (xstr_len(s) != 300) {
         xstr_free(s);
+        printf("s = %s\n",s);
         TEST_FAIL("output length mismatch");
     }
     // 简单检查开头和结尾
@@ -389,7 +391,7 @@ static int test_long_string(void) {
         TEST_FAIL("output content mismatch");
     }
 
-    xstr_free(s);
+    xstr_free(s);:
     TEST_PASS("Long format string");
     return 0;
 }
@@ -438,8 +440,8 @@ int main(void) {
         test_error_fmt_null,
         test_error_args_null,
         test_ptr,
-        test_type_safety_index
-        //test_long_string
+        test_type_safety_index,
+        test_long_string
     };
     int num_tests = sizeof(tests) / sizeof(test_func);
     int passed = 0;
