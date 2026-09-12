@@ -24,6 +24,18 @@ target("test_xfmt")
     end)
 target_end()
 
+target("xfmt-example")
+    set_kind("binary")
+    add_files("test/example.c")
+    add_deps("xfmt")
+    add_includedirs("include")
+    set_targetdir("$(builddir)")
+    
+    after_build(function (target)
+        print("Run Example!(See test/example.c)\n")
+        os.execv(target:targetfile())
+    end)
+target_end()
 task("install")
     on_run(function()
         local installdir = "/usr/local"

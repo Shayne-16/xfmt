@@ -391,7 +391,7 @@ static int test_long_string(void) {
         TEST_FAIL("output content mismatch");
     }
 
-    xstr_free(s);:
+    xstr_free(s);
     TEST_PASS("Long format string");
     return 0;
 }
