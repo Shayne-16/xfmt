@@ -30,7 +30,7 @@ obj/
 core*
 *.core
 .gdb_history
-
+*.bak
 #test
 try/
 test_*
