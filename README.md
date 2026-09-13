@@ -1,121 +1,124 @@
-# XFMT - 类型安全的字符串格式库
-    xfmt是一个用c11标准编写的,零依赖的且轻量级的简易字符串格式库.
-    该库通过提供一个类似"{}"格式的占位符,实现对字符床的格式化输出.目前支持对c类型的int,unsigned int,double/float,char*/const char*和基本指针的格式化输出.(支持对整数的二进制,八进制,十六进制式输出)
+# XFMT - A Type-Safe String Formatting Library
 
-## 特点
-    1.自动推导{}对应的参数类型({d},{u},{f},{s},{b},{o},{x},{X},{p})
-    2.支持对整数和浮点数进行宽度和精度的格式化(比如{d:5}->00042,{f:.3}->3.14)
-    3.对错误的类型匹配输出"?"
-    4.通过指定索引index,实现对同一参数的不同格式输出
-    5.使用 {{ , }} 实现输出特定字符"{","}"
-## 目录结构
+(**note**:This file translate by DeepSeek,Chinese version is [here](README_zh.md) )
+
+xfmt is a simple, lightweight, zero-dependency string formatting library written using the C11 standard.
+
+The library provides a `"{}"`-style placeholder to implement formatted output for strings. It currently supports formatted output for the C types `int`, `unsigned int`, `double/float`, `char*/const char*`, and basic pointers. (It supports binary, octal, and hexadecimal output for integers.)
+
+## Features
+
+1. Automatically infers the parameter type corresponding to `{}` (`{d}`, `{u}`, `{f}`, `{s}`, `{b}`, `{o}`, `{x}`, `{X}`, `{p}`).
+2. Supports width and precision formatting for integers and floating-point numbers (e.g., `{d:5}` -> `00042`, `{f:.3}` -> `3.14`).
+3. Outputs `"?"` for incorrect type matches.
+4. Supports outputting the same parameter in different formats by specifying an index.
+5. Uses `{{` and `}}` to output the literal characters `"{"` and `"}"`.
+
+## Directory Structure
+
     xfmt/
     ├── include/ # Public headers
     ├── src/ # Implementation
-    ├── test/ # Unit tests(include example.c file)
+    ├── test/ # Unit tests (include example.c file)
     ├── xmake.lua # Build script
     └── README.md
 
-## 模块说明
-    xmem -> 轻量级malloc包装
-    xstr -> 一个类sds风格的动态字符串库
-    xfmt -> 格式化引擎库的核心,采用FSM编写
-## 如何构建
-    直接在终端中运行以下指令(确保系统上安装了xmake!)
-    ```
-    xmake
-    xmake run test_xfmt
-    xmake run xfmt-example
-    xmake install
-    ```
-    这些指令会构建xfmt库并运行测试用例和示例代码,最后将xfmt安装到你的系统中.
-    如果构建没有问题,你应该能直接看到测试用例和example.c的运行结果
-## 怎么使用
-    ###快速开始
-    ```c
-    #include "xfmt.h"
-    #include "xstr.h"
+## Module Description
 
-    #include <stdio.h>
-    #include <stddef.h>
-    int main()
+    xmem -> lightweight malloc wrapper
+    xstr -> an SDS-style dynamic string library
+    xfmt -> the core of the formatting engine library, implemented using an FSM
+
+## How to Build
+
+Run the following commands directly in the terminal (make sure `xmake` is installed on your system!):
+
+```
+xmake
+xmake run test_xfmt
+xmake run xfmt-example
+xmake install
+```
+
+These commands will build the xfmt library, run the test cases and example code, and finally install xfmt to your system.
+
+If the build succeeds, you should be able to directly see the output of the test cases and `example.c`.
+
+## How to Use
+
+### Quick Start
+
+```c
+#include "xfmt.h"
+#include "xstr.h"
+
+#include <stdio.h>
+#include <stddef.h>
+int main()
+{
+    int num = 10; 
+    FmtData args[]={
+        ANYTYPE(42),    //This macro will auto generate FmtData type object
+        ANYTYPE(3.1415926),
+        ANYTYPE((void*)&num)
+    };
+
+    xstr s = xstr_create();
+    if(s == NULL) return -1;
+
+    size_t buf_len = xformat(s,"42 = {d}, PI = {f:3.2}, ptr(num) = {p}",args,3);
+
+    if(buf_len == ((size_t)-1))
     {
-        int num = 10; 
-        FmtData args[]={
-            ANYTYPE(42),    //This macro will auto generate FmtData type object
-            ANYTYPE(3.1415926),
-            ANYTYPE((void*)&num)
-        };
-
-        xstr s = xstr_create();
-        if(s == NULL) return -1;
-
-        size_t buf_len = xformat(s,"42 = {d}, PI = {f:3.2}, ptr(num) = {p}",args,3);
-
-        if(buf_len == ((size_t)-1))
-        {
-            xstr_free(s);
-            return 1;
-        }
-        printf("s = %s\n",s);
-
-        xstr_clean(s);
-
-        xformat(s,"{0d} = {0x} = {0b}",args,1);
-        printf("s = %s\n",s);
-
         xstr_free(s);
-        return 0;
+        return 1;
     }
-    ```
-    ps:在test/example.c中提供了xfmt的最小使用样例
-    
-    xfmt库提供了一个核心函数 xformat(buf,fmt,args,cnt),你需要向xformat提供一个xstr类型的缓冲区对象buf(注意如果你需要使用char*类型,请使用xstr_new()手动创建一个xstr对象!),一个规定的格式模型字符串fmt,一个FmtData*型的数据对象,以及对应的对象个数.当xformat()正常执行后,会返回格式化后的字符串长度并将格式化后的字符串输出到buf中,否则会返回(size_t-1)表示出现错误.
-    ###格式化模式
-    xfmt采用类python形式的格式化方案,在格式字符串中,使用 {} 作为占位符,xformat会自动匹配合适的参数并填写;同时,如果你需要指定占位符的类型,可以在{}中填入对应的数据标识字符以便指定输出数据的格式方式(注意!这可能会触发xfmt的类型检查机制.请确保你提供的参数能够被相应的格式模式解析!)
-    目前支持的格式字符有:
+    printf("s = %s\n",s);
 
->{d} -> 有符号整型输出
->{u} -> 无符号整型输出
->{f} -> 浮点型输出
->{b},{o},{x},{X} -> 分别将整数以二进制,八进制,十六进制(区分大小写)格式输出
->{s} -> 字符串输出
->{p} -> 输出参数对应的地址
+    xstr_clean(s);
 
-    同时,对于d,u和f,xfmt支持对其进行宽度和精度的控制化输出.
-    比如对于整数42,如果你想向右x位对齐,可以使用{d:x}指定(目前只用0补充,未来会考虑添加自定义字符填充),而对于浮点数3.1415926,则可用{f:.2}限定输出为3.14.
+    xformat(s,"{0d} = {0x} = {0b}",args,1);
+    printf("s = %s\n",s);
 
-    如果你需要对一些特定的参数进行多次不同方式格式化,xfmt提供索引机制指定格式化的参数对象,其语法为{idx type}.
-    比如,对于一个整型参数42,我们想分别输出它的二进制,八进制和十六进制,我们可以使用 "num = {0b} = {0o} = {0x}"的形式进行多样化输出(索引默认从0开始)
+    xstr_free(s);
+    return 0;
+}
+```
 
-## 许可证
-    xfmt库使用MIT License,这意味着你可以自由复制,修改,合并发布甚至商用xfmt中的代码,你仅需确保版权声明完整保留无需额外向版权所有者申请授权.
-    关于许可证的细节,请跳转至 LICENSE 文件获取详细的细节
+PS: A minimal usage example of xfmt is provided in `test/example.c`.
 
-## 后记
-    这是我第一次发布开源项目.还请谅解我的不足,也谢谢你的理解!QwQ
-    
-    This is my first time uploading an open-source project.
-    Sorry for any inconvenience, and thanks for your understanding!QwQ
+The xfmt library provides a core function `xformat(buf, fmt, args, cnt)`. You need to provide `xformat` with an `xstr`-type buffer object `buf` (note: if you need to use the `char*` type, please manually create an `xstr` object using `xstr_new()`!), a specified format pattern string `fmt`, an `FmtData*` data object, and the corresponding number of objects. When `xformat()` executes successfully, it returns the length of the formatted string and outputs the formatted string to `buf`; otherwise, it returns `(size_t)-1` to indicate an error.
 
+### Formatting Modes
 
+xfmt uses a Python-like formatting scheme. In the format string, `{}` is used as a placeholder, and `xformat` automatically matches and fills in the appropriate parameters. At the same time, if you need to specify the type of the placeholder, you can put the corresponding data identifier character inside `{}` to specify the output data format. (Note! This may trigger xfmt's type checking mechanism. Please ensure that the parameters you provide can be parsed by the corresponding format mode!)
 
+Currently supported format characters are:
 
+> `{d}` -> signed integer output
+> `{u}` -> unsigned integer output
+> `{f}` -> floating-point output
+> `{b}`, `{o}`, `{x}`, `{X}` -> output integers in binary, octal, and hexadecimal (case-sensitive) formats respectively
+> `{s}` -> string output
+> `{p}` -> output the address corresponding to the parameter
 
+In addition, for `d`, `u`, and `f`, xfmt supports controlled output of width and precision.
 
+For example, for the integer `42`, if you want to right-align it to `x` digits, you can specify it with `{d:x}` (currently only `0` padding is used; custom character padding may be considered in the future), and for the floating-point number `3.1415926`, you can use `{f:.2}` to limit the output to `3.14`.
 
+If you need to format certain parameters multiple times in different ways, xfmt provides an indexing mechanism to specify the parameter object to format. Its syntax is `{idx type}`.
 
+For example, for an integer parameter `42`, if we want to output its binary, octal, and hexadecimal forms respectively, we can use `"num = {0b} = {0o} = {0x}"` for diversified output (indexes start from 0 by default).
 
+## License
 
+The xfmt library uses the [MIT License](LICENSE). This means you are free to copy, modify, merge, publish, and even use the code in xfmt commercially. You only need to ensure that the copyright notice is fully retained; no additional authorization from the copyright owner is required.
 
+For details about the license, please refer to the LICENSE file.
 
+## Afterword
 
+This is my first time releasing an open-source project. Please forgive my shortcomings, and thank you for your understanding! QwQ
 
-
-
-
-
-
-
-
-
+This is my first time uploading an open-source project.
+Sorry for any inconvenience, and thanks for your understanding! QwQ
