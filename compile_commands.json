@@ -1,11 +1,6 @@
 [
 {
   "directory": "/home/zpf/zpf/Projects/xfmt",
-  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/test_xfmt/linux/x86_64/release/test/test.c.o", "test/test.c"],
-  "file": "test/test.c"
-},
-{
-  "directory": "/home/zpf/zpf/Projects/xfmt",
   "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o", "src/xfmt.c"],
   "file": "src/xfmt.c"
 },
@@ -26,11 +21,16 @@
 },
 {
   "directory": "/home/zpf/zpf/Projects/xfmt",
-  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xfmt_core.c.o", "src/xfmt_core.c"],
-  "file": "src/xfmt_core.c"
+  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o", "src/xmem.c"],
+  "file": "src/xmem.c"
 },
 {
   "directory": "/home/zpf/zpf/Projects/xfmt",
-  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o", "src/xmem.c"],
-  "file": "src/xmem.c"
+  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/xfmt-example/linux/x86_64/release/test/example.c.o", "test/example.c"],
+  "file": "test/example.c"
+},
+{
+  "directory": "/home/zpf/zpf/Projects/xfmt",
+  "arguments": ["/usr/bin/gcc", "-c", "-m64", "-fvisibility=hidden", "-O3", "-std=c11", "-Iinclude", "-DNDEBUG", "-o", "build/.objs/test_xfmt/linux/x86_64/release/test/test.c.o", "test/test.c"],
+  "file": "test/test.c"
 }]

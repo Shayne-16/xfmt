@@ -12,7 +12,8 @@ typedef enum{
     FMT_INT,
     FMT_UINT,
     FMT_DOUBLE,
-    FMT_STR
+    FMT_STR,
+    FMT_PTR
 }FmtType;
 
 typedef struct{
@@ -22,8 +23,14 @@ typedef struct{
         unsigned int u_val;
         double f_val;
         const char* s_val;
+        void  *p_val;
     };
 }FmtData;
+
+static inline FmtData fmt_ptr(void *val)
+{
+    return (FmtData){.type = FMT_PTR,.p_val = val};
+}
 
 static inline FmtData fmt_int(int val)
 {
@@ -45,13 +52,15 @@ static inline FmtData fmt_str(const char* val)
     return (FmtData){.type = FMT_STR, .s_val = val};
 }
 
+//@Notice: void* type should be put the latest,or it will attack const char* and char*
 #define ANYTYPE(val) _Generic((val),      \
-    int:            fmt_int,             \
-    unsigned int:   fmt_uint,            \
-    double:         fmt_double,          \
-    float:          fmt_double,          \
-    const char*:    fmt_str,             \
-    char*:          fmt_str              \
+    int:            fmt_int,              \
+    unsigned int:   fmt_uint,             \
+    double:         fmt_double,           \
+    float:          fmt_double,           \
+    const char*:    fmt_str,              \
+    char*:          fmt_str,              \
+    void*:          fmt_ptr               \
 )(val)
 
 //      xformat(buf,fmt,args,cnt):

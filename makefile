@@ -6,66 +6,40 @@ ifneq ($(VERBOSE),1)
 VV=@
 endif
 
-ZC=/snap/bin/zig
 MXX=/usr/bin/g++
-CU=/usr/bin/clang
-RC=/usr/bin/rustc
 CC=/usr/bin/gcc
+RC=/usr/bin/rustc
 MM=/usr/bin/gcc
 AS=/usr/bin/gcc
+CU=/usr/bin/clang
 CXX=/usr/bin/g++
+ZC=/snap/bin/zig
 
 LD=/usr/bin/g++
-ZCLD=/snap/bin/zig
 RCLD=/usr/bin/rustc
-AR=/usr/bin/ar
-ZCAR=/snap/bin/zig
-RCAR=/usr/bin/rustc
+ZCLD=/snap/bin/zig
 SH=/usr/bin/g++
-ZCSH=/snap/bin/zig
 RCSH=/usr/bin/rustc
+ZCSH=/snap/bin/zig
+AR=/usr/bin/ar
+RCAR=/usr/bin/rustc
+ZCAR=/snap/bin/zig
 
-xfmt_AR=/usr/bin/ar
-xfmt_CC=/usr/bin/gcc
 test_xfmt_LD=/usr/bin/g++
 test_xfmt_CC=/usr/bin/gcc
+xfmt_AR=/usr/bin/ar
+xfmt_CC=/usr/bin/gcc
 
-xfmt_CCFLAGS=-m64 -fvisibility=hidden -O3 -std=c11 -Iinclude -DNDEBUG
-xfmt_ARFLAGS=-cr
 test_xfmt_CCFLAGS=-m64 -fvisibility=hidden -O3 -std=c11 -Iinclude -DNDEBUG
 test_xfmt_LDFLAGS=-m64 -Lbuild -s -lxfmt
+xfmt_CCFLAGS=-m64 -fvisibility=hidden -O3 -std=c11 -Iinclude -DNDEBUG
+xfmt_ARFLAGS=-cr
 
-default:  xfmt test_xfmt
+default:  test_xfmt xfmt
 
-all:  xfmt test_xfmt
+all:  test_xfmt xfmt
 
-.PHONY: default all  xfmt test_xfmt
-
-xfmt: build/libxfmt.a
-build/libxfmt.a: build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o build/.objs/xfmt/linux/x86_64/release/src/tool.c.o build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o
-	@echo linking.release libxfmt.a
-	@mkdir -p build
-	$(VV)$(xfmt_AR) $(xfmt_ARFLAGS) build/libxfmt.a build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o build/.objs/xfmt/linux/x86_64/release/src/tool.c.o build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o
-
-build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o: src/xfmt.c
-	@echo compiling.release src/xfmt.c
-	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
-	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o src/xfmt.c
-
-build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o: src/xstr.c
-	@echo compiling.release src/xstr.c
-	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
-	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o src/xstr.c
-
-build/.objs/xfmt/linux/x86_64/release/src/tool.c.o: src/tool.c
-	@echo compiling.release src/tool.c
-	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
-	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/tool.c.o src/tool.c
-
-build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o: src/xmem.c
-	@echo compiling.release src/xmem.c
-	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
-	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o src/xmem.c
+.PHONY: default all  test_xfmt xfmt
 
 test_xfmt: build/test_xfmt
 build/test_xfmt: build/libxfmt.a build/.objs/test_xfmt/linux/x86_64/release/test/test.c.o
@@ -78,18 +52,50 @@ build/.objs/test_xfmt/linux/x86_64/release/test/test.c.o: test/test.c
 	@mkdir -p build/.objs/test_xfmt/linux/x86_64/release/test
 	$(VV)$(test_xfmt_CC) -c $(test_xfmt_CCFLAGS) -o build/.objs/test_xfmt/linux/x86_64/release/test/test.c.o test/test.c
 
-clean:  clean_xfmt clean_test_xfmt
+xfmt: build/libxfmt.a
+build/libxfmt.a: build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o build/.objs/xfmt/linux/x86_64/release/src/xfmt_tools.c.o build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o build/.objs/xfmt/linux/x86_64/release/src/xfmt_convert.c.o build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o
+	@echo linking.release libxfmt.a
+	@mkdir -p build
+	$(VV)$(xfmt_AR) $(xfmt_ARFLAGS) build/libxfmt.a build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o build/.objs/xfmt/linux/x86_64/release/src/xfmt_tools.c.o build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o build/.objs/xfmt/linux/x86_64/release/src/xfmt_convert.c.o build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o
 
-clean_xfmt: 
-	@rm -rf build/libxfmt.a
-	@rm -rf build/xfmt.sym
-	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o
-	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o
-	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/tool.c.o
-	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o
+build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o: src/xfmt.c
+	@echo compiling.release src/xfmt.c
+	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
+	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o src/xfmt.c
+
+build/.objs/xfmt/linux/x86_64/release/src/xfmt_tools.c.o: src/xfmt_tools.c
+	@echo compiling.release src/xfmt_tools.c
+	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
+	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/xfmt_tools.c.o src/xfmt_tools.c
+
+build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o: src/xstr.c
+	@echo compiling.release src/xstr.c
+	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
+	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o src/xstr.c
+
+build/.objs/xfmt/linux/x86_64/release/src/xfmt_convert.c.o: src/xfmt_convert.c
+	@echo compiling.release src/xfmt_convert.c
+	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
+	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/xfmt_convert.c.o src/xfmt_convert.c
+
+build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o: src/xmem.c
+	@echo compiling.release src/xmem.c
+	@mkdir -p build/.objs/xfmt/linux/x86_64/release/src
+	$(VV)$(xfmt_CC) -c $(xfmt_CCFLAGS) -o build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o src/xmem.c
+
+clean:  clean_test_xfmt clean_xfmt
 
 clean_test_xfmt:  clean_xfmt
 	@rm -rf build/test_xfmt
 	@rm -rf build/test_xfmt.sym
 	@rm -rf build/.objs/test_xfmt/linux/x86_64/release/test/test.c.o
+
+clean_xfmt: 
+	@rm -rf build/libxfmt.a
+	@rm -rf build/xfmt.sym
+	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/xfmt.c.o
+	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/xfmt_tools.c.o
+	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/xstr.c.o
+	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/xfmt_convert.c.o
+	@rm -rf build/.objs/xfmt/linux/x86_64/release/src/xmem.c.o
 

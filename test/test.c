@@ -346,6 +346,70 @@ static int test_error_args_null(void) {
     return 0;
 }
 
+static int test_ptr(void) {
+    TEST_BEGIN("Pointer {p} {P}");
+    xstr s = xstr_create();
+    if (!s) TEST_FAIL("xstr_create failed");
+    int dummy = 42;
+    FmtData args[] = { ANYTYPE((void*)&dummy) };
+    size_t written = xformat(s, "{p} {P}", args, 1);
+    if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
+    // 无法精确断言地址值，只检查格式：应包含 "0x" 且长度 > 0
+    if (strstr(s, "0x") == NULL) { xstr_free(s); TEST_FAIL("missing 0x prefix"); }
+    if (xstr_len(s) < 10) { xstr_free(s); TEST_FAIL("output too short"); }
+    xstr_free(s);
+    TEST_PASS("Pointer");
+    return 0;
+}
+
+static int test_long_string(void) {
+    TEST_BEGIN("Long format string (trigger xstr_grow)");
+    xstr s = xstr_create();
+    if (!s) TEST_FAIL("xstr_create failed");
+
+    // 构造一个很长的格式字符串：重复 100 次 "{d} "
+    char fmt[512] = {0};
+    //@Notice: xfmt目前不支持类python推导{d}的功能,如果要反复使用同一个参数,请显示指明index,如{0d}
+    for (int i = 0; i < 100; i++) {
+        strcat(fmt, "{0d} ");
+    }
+    // 参数：任意整数
+    FmtData args[] = { ANYTYPE(42) };
+    size_t written = xformat(s, fmt, args, 1);
+
+    if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
+
+    // 验证结果长度：预期 100 个 "42 "，长度为 100 * 3 = 300
+    if (xstr_len(s) != 300) {
+        xstr_free(s);
+        printf("s = %s\n",s);
+        TEST_FAIL("output length mismatch");
+    }
+    // 简单检查开头和结尾
+    if (strncmp(s, "42 ", 3) != 0 || strncmp(s + 297, "42 ", 3) != 0) {
+        xstr_free(s);
+        TEST_FAIL("output content mismatch");
+    }
+
+    xstr_free(s);
+    TEST_PASS("Long format string");
+    return 0;
+}
+
+static int test_type_safety_index(void) {
+    TEST_BEGIN("Type safety with index placeholder");
+    xstr s = xstr_create();
+    if (!s) TEST_FAIL("xstr_create failed");
+    // 传入字符串，但占位符是 {0d}
+    FmtData args[] = { ANYTYPE("hello") };
+    size_t written = xformat(s, "{0d}", args, 1);
+    if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
+    if (strcmp(s, "?") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
+    xstr_free(s);
+    TEST_PASS("Type safety with index");
+    return 0;
+}
+
 /* ============================================================
  * 主函数
  * ============================================================ */
@@ -375,6 +439,9 @@ int main(void) {
         test_error_buffer_null,
         test_error_fmt_null,
         test_error_args_null,
+        test_ptr,
+        test_type_safety_index,
+        test_long_string
     };
     int num_tests = sizeof(tests) / sizeof(test_func);
     int passed = 0;

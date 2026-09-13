@@ -25,6 +25,8 @@ xstr xstr_substr(const xstr,size_t,size_t);
 size_t xstr_len(const xstr);
 size_t xstr_freespace(const xstr);
 
+//@Warning: This function may change buffer address by using realloc!
+//          When you use it,please update your xstr value,or it may visit free memory!
 xstr xstr_append(xstr,const char*,size_t);
 xstr xstr_insert(xstr,size_t,const char*);
 xstr xstr_erase(xstr,size_t,size_t);
