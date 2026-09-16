@@ -173,7 +173,7 @@ bool append_double(xstr *buffer,double val,int width,int prec)
 
 bool append_str(xstr *buffer,const char *str)
 {
-    return (xstr_cat(*buffer,str) != NULL);
+    return (((*buffer)=xstr_cat(*buffer,str)) != NULL);
 }
 
 bool append_ptr(xstr *buffer,void *ptr,char type)
@@ -227,7 +227,7 @@ bool append_any(xstr *buffer,const FmtData *arg,char type,int width,int prec)
         }
     }
     if(!check_type(type,arg->type))
-        return (xstr_append(*buffer,"?",1) != NULL);
+        return (((*buffer)=xstr_append(*buffer,"?",1)) != NULL);
     switch(arg->type)
     {
         case FMT_INT:
