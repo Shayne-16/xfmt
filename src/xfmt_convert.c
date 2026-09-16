@@ -21,7 +21,7 @@ void uint_to_str(unsigned int num,int base,const char *digits,char *buf,int *buf
     while(t > 0) buf[(*buf_len)++] = tmp[--t];
 }
 
-bool append_int(xstr buffer,int val,int width,char type)
+bool append_int(xstr *buffer,int val,int width,char type)
 {
     unsigned int num;
     int base = 10;
@@ -79,10 +79,10 @@ bool append_int(xstr buffer,int val,int width,char type)
         if(is_neg) res[ptr++] = '-';
         for(int i=0;i<len;++i) res[ptr++] = buf[i];
     }
-    return ((buffer=xstr_append(buffer,res,ptr)) != NULL);
+    return (((*buffer)=xstr_append(*buffer,res,ptr)) != NULL);
 }
 
-bool append_uint(xstr buffer,unsigned int val,int width)
+bool append_uint(xstr *buffer,unsigned int val,int width)
 {
     char buf[TMP_BUFFER_SIZE];
     int len = 0;
@@ -97,10 +97,10 @@ bool append_uint(xstr buffer,unsigned int val,int width)
     }
     for(int i=0;i<len;++i) res[ptr++] = buf[i];
 
-    return ((buffer=xstr_append(buffer,res,ptr)) != NULL);
+    return (((*buffer)=xstr_append(*buffer,res,ptr)) != NULL);
 }
 
-bool append_double(xstr buffer,double val,int width,int prec)
+bool append_double(xstr *buffer,double val,int width,int prec)
 {
     if(prec < 0) prec = 6;
     bool is_neg = false;
@@ -168,15 +168,15 @@ bool append_double(xstr buffer,double val,int width,int prec)
     if(is_neg) res[pos++] = '-';
     for(int i=0;i<ptr;++i) res[pos++] = buf[i];
 
-    return ((buffer=xstr_append(buffer,res,pos)) != NULL);
+    return (((*buffer)=xstr_append(*buffer,res,pos)) != NULL);
 }
 
-bool append_str(xstr buffer,const char *str)
+bool append_str(xstr *buffer,const char *str)
 {
-    return (xstr_cat(buffer,str) != NULL);
+    return (xstr_cat(*buffer,str) != NULL);
 }
 
-bool append_ptr(xstr buffer,void *ptr,char type)
+bool append_ptr(xstr *buffer,void *ptr,char type)
 {
     unsigned long long address = (unsigned long long)(uintptr_t)ptr;
     const char *digits = (type == 'P')?("0123456789ABCDEF"):("0123456789abcdef");
@@ -203,10 +203,10 @@ bool append_ptr(xstr buffer,void *ptr,char type)
         while(t>0) buf[len++] = tmp[--t];
     }
 
-    return ((buffer=xstr_append(buffer,buf,len)) != NULL);
+    return (((*buffer)=xstr_append(*buffer,buf,len)) != NULL);
 }
 
-bool append_any(xstr buffer,const FmtData *arg,char type,int width,int prec)
+bool append_any(xstr *buffer,const FmtData *arg,char type,int width,int prec)
 {
     if(type == 0)
     {
@@ -223,11 +223,11 @@ bool append_any(xstr buffer,const FmtData *arg,char type,int width,int prec)
             case FMT_PTR:
                 return append_ptr(buffer,arg->p_val,'p');
             default:
-                return (buffer = xstr_append(buffer,"?",1)) != NULL;
+                return ((*buffer) = xstr_append(*buffer,"?",1)) != NULL;
         }
     }
     if(!check_type(type,arg->type))
-        return (xstr_append(buffer,"?",1) != NULL);
+        return (xstr_append(*buffer,"?",1) != NULL);
     switch(arg->type)
     {
         case FMT_INT:
@@ -244,6 +244,6 @@ bool append_any(xstr buffer,const FmtData *arg,char type,int width,int prec)
         case FMT_PTR:
             return append_ptr(buffer,arg->p_val,type);
         default:
-            return ((buffer=xstr_append(buffer,"?",1)) != NULL);
+            return (((*buffer)=xstr_append(*buffer,"?",1)) != NULL);
     }
 }

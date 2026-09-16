@@ -74,7 +74,7 @@ static inline FmtData fmt_str(const char* val)
 //      Actually,this module do not support sprintf like format(For more details,please read How-to-use or code examples)
 // @return: 
 //      if success,return your written charactors,or return (size_t)-1 for promoting error;
-size_t xformat(xstr,const char*,const FmtData*,size_t);
+size_t xformat(xstr*,const char*,const FmtData*,size_t);
 
 #ifdef __cplusplus
 }
