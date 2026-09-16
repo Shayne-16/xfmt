@@ -23,7 +23,7 @@ xstr xstr_reserve(xstr string,size_t e_cap)
     size_t tot = sizeof(xstrhdr)+e_cap+1;
     xstrhdr *tmp = xrealloc(hd,tot);
     if(tmp == NULL) return NULL;
-    tmp->free=e_cap-tmp->len;
+    tmp->free=e_cap - tmp->len;
     return tmp->buf;
 }
 

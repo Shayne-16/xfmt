@@ -33,7 +33,7 @@ static int test_basic_types(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42), ANYTYPE(3.14159), ANYTYPE("hello") };
-    size_t written = xformat(s, "{} {} {}", args, 3);
+    size_t written = xformat(&s, "{} {} {}", args, 3);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "42 3.141590 hello") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -54,14 +54,14 @@ static int test_explicit_types(void) {
         ANYTYPE(42)
     };
     // 顺序占位符：每个占位符消耗一个参数
-    size_t written = xformat(s, "{d} {f:.2} {s} {u} {b} {o} {x} {X}", args, 5);
+    size_t written = xformat(&s, "{d} {f:.2} {s} {u} {b} {o} {x} {X}", args, 5);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     // 由于参数不足（8个占位符，只有5个参数），后面的会输出 '?'
     // 但我们期望前5个正常，后3个为 '?'。但我们这里只测试部分，或者使用索引。
     // 为了简单，我们使用索引占位符重复引用同一个参数。
     xstr_clean(s);
     FmtData args2[] = { ANYTYPE(42) };
-    written = xformat(s, "{0d} {0f:.2} {0s} {0u} {0b} {0o} {0x} {0X}", args2, 1);
+    written = xformat(&s, "{0d} {0f:.2} {0s} {0u} {0b} {0o} {0x} {0X}", args2, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error with index"); }
     //printf("s = %s\n",s);
     if (strcmp(s, "42 ? ? ? 101010 52 2a 2A") != 0) {
@@ -79,7 +79,7 @@ static int test_width(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42), ANYTYPE(123) };
-    size_t written = xformat(s, "{d:5} {d:8}", args, 2);
+    size_t written = xformat(&s, "{d:5} {d:8}", args, 2);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "00042 00000123") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -93,7 +93,7 @@ static int test_precision(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(3.1415926), ANYTYPE(1.234567) };
-    size_t written = xformat(s, "{f:.2} {f:.4}", args, 2);
+    size_t written = xformat(&s, "{f:.2} {f:.4}", args, 2);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "3.14 1.2346") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -107,7 +107,7 @@ static int test_width_precision(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(3.1415926), ANYTYPE(42) };
-    size_t written = xformat(s, "{f:8.3} {d:5}", args, 2);
+    size_t written = xformat(&s, "{f:8.3} {d:5}", args, 2);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "   3.142 00042") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -121,7 +121,7 @@ static int test_index(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42), ANYTYPE(3.14) };
-    size_t written = xformat(s, "{0d} {0x} {1f:.2}", args, 2);
+    size_t written = xformat(&s, "{0d} {0x} {1f:.2}", args, 2);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "42 2a 3.14") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -136,7 +136,7 @@ static int test_multi_digit_index(void) {
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[12];
     for (int i = 0; i < 12; i++) args[i] = ANYTYPE(i);
-    size_t written = xformat(s, "{10d} {11d}", args, 12);
+    size_t written = xformat(&s, "{10d} {11d}", args, 12);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "10 11") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -150,7 +150,7 @@ static int test_mixed_order_index(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(100), ANYTYPE(200), ANYTYPE(300) };
-    size_t written = xformat(s, "{1} {} {0d} {}", args, 3);
+    size_t written = xformat(&s, "{1} {} {0d} {}", args, 3);
     // {1} -> 200, {} -> seq=0 ->100, {0d}->100, {} -> seq=1 ->200? 注意：顺序计数器在索引后是否递增？
     // 实际上，顺序计数器 seq 只在遇到顺序占位符时递增。索引占位符不改变 seq。
     // 所以解析：{1} 索引1，不递增seq。{} 顺序占位符，使用seq=0，然后seq=1。{0d}索引0，不递增seq。{}顺序占位符，使用seq=1，然后seq=2。
@@ -166,7 +166,7 @@ static int test_mixed_order_index(void) {
     // 如果你想测试混合，建议用更简单的例子，比如只测试两个占位符。
     // 我们改为测试 {1} {} ，期望 "200 100"。
     xstr_clean(s);
-    written = xformat(s, "{1} {}", args, 3);
+    written = xformat(&s, "{1} {}", args, 3);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "200 100") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -180,7 +180,7 @@ static int test_type_safety(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(3.14), ANYTYPE("hello") };
-    size_t written = xformat(s, "{d} {d}", args, 2);
+    size_t written = xformat(&s, "{d} {d}", args, 2);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "? ?") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -195,19 +195,19 @@ static int test_escape(void) {
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42) };
     // 测试 {{d}} 应该输出 {d}（假设实现了 }} 转义）
-    size_t written = xformat(s, "{{d}}", args, 1);
+    size_t written = xformat(&s, "{{d}}", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "{d}") != 0) {
         xstr_free(s);
         TEST_FAIL("output mismatch (expected '{d}')");
     }
     xstr_clean(s);
-    written = xformat(s, "}}", args, 1);
+    written = xformat(&s, "}}", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "}") != 0) { xstr_free(s); TEST_FAIL("output mismatch (expected '}')"); }
     // 混合
     xstr_clean(s);
-    written = xformat(s, "{{}}", args, 1);
+    written = xformat(&s, "{{}}", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "{}") != 0) { xstr_free(s); TEST_FAIL("output mismatch (expected '{}')"); }
     xstr_free(s);
@@ -221,7 +221,7 @@ static int test_insufficient_args(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42) };
-    size_t written = xformat(s, "{} {} {}", args, 1);
+    size_t written = xformat(&s, "{} {} {}", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "42 ? ?") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -235,7 +235,7 @@ static int test_index_out_of_bounds(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42), ANYTYPE(3.14) };
-    size_t written = xformat(s, "{0d} {5d} {1f:.2}", args, 2);
+    size_t written = xformat(&s, "{0d} {5d} {1f:.2}", args, 2);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "42 ? 3.14") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -249,7 +249,7 @@ static int test_bases(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42) };
-    size_t written = xformat(s, "{0b} {0o} {0x} {0X}", args, 1);
+    size_t written = xformat(&s, "{0b} {0o} {0x} {0X}", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "101010 52 2a 2A") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -263,7 +263,7 @@ static int test_unsigned(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(4294967295u) };
-    size_t written = xformat(s, "{0u} {0u:10}", args, 1);
+    size_t written = xformat(&s, "{0u} {0u:10}", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "4294967295 4294967295") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -277,7 +277,7 @@ static int test_no_placeholders(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42) };
-    size_t written = xformat(s, "Hello World", args, 1);
+    size_t written = xformat(&s, "Hello World", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "Hello World") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
@@ -294,10 +294,10 @@ static int test_incremental_writes(void) {
     FmtData args2[] = { ANYTYPE(3.14) };
 
     // 第一次写入 "42 "
-    size_t w1 = xformat(s, "{d} ", args1, 1);
+    size_t w1 = xformat(&s, "{d} ", args1, 1);
     if (w1 == (size_t)-1) { xstr_free(s); TEST_FAIL("first xformat returned error"); }
     // 第二次写入 "3.14"
-    size_t w2 = xformat(s, "{f:.2}", args2, 1);
+    size_t w2 = xformat(&s, "{f:.2}", args2, 1);
     if (w2 == (size_t)-1) { xstr_free(s); TEST_FAIL("second xformat returned error"); }
 
     // 预期 w1 = 3 (字符 '4','2',' ')
@@ -327,7 +327,7 @@ static int test_error_fmt_null(void) {
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
     FmtData args[] = { ANYTYPE(42) };
-    size_t written = xformat(s, NULL, args, 1);
+    size_t written = xformat(&s, NULL, args, 1);
     if (written != (size_t)-1) { xstr_free(s); TEST_FAIL("expected (size_t)-1"); }
     xstr_free(s);
     TEST_PASS("Error: fmt NULL");
@@ -339,7 +339,7 @@ static int test_error_args_null(void) {
     TEST_BEGIN("Error: args NULL with cnt>0");
     xstr s = xstr_create();
     if (!s) TEST_FAIL("xstr_create failed");
-    size_t written = xformat(s, "{d}", NULL, 1);
+    size_t written = xformat(&s, "{d}", NULL, 1);
     if (written != (size_t)-1) { xstr_free(s); TEST_FAIL("expected (size_t)-1"); }
     xstr_free(s);
     TEST_PASS("Error: args NULL with cnt>0");
@@ -352,7 +352,7 @@ static int test_ptr(void) {
     if (!s) TEST_FAIL("xstr_create failed");
     int dummy = 42;
     FmtData args[] = { ANYTYPE((void*)&dummy) };
-    size_t written = xformat(s, "{p} {P}", args, 1);
+    size_t written = xformat(&s, "{p} {P}", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     // 无法精确断言地址值，只检查格式：应包含 "0x" 且长度 > 0
     if (strstr(s, "0x") == NULL) { xstr_free(s); TEST_FAIL("missing 0x prefix"); }
@@ -375,7 +375,7 @@ static int test_long_string(void) {
     }
     // 参数：任意整数
     FmtData args[] = { ANYTYPE(42) };
-    size_t written = xformat(s, fmt, args, 1);
+    size_t written = xformat(&s, fmt, args, 1);
 
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
 
@@ -402,7 +402,7 @@ static int test_type_safety_index(void) {
     if (!s) TEST_FAIL("xstr_create failed");
     // 传入字符串，但占位符是 {0d}
     FmtData args[] = { ANYTYPE("hello") };
-    size_t written = xformat(s, "{0d}", args, 1);
+    size_t written = xformat(&s, "{0d}", args, 1);
     if (written == (size_t)-1) { xstr_free(s); TEST_FAIL("xformat returned error"); }
     if (strcmp(s, "?") != 0) { xstr_free(s); TEST_FAIL("output mismatch"); }
     xstr_free(s);
