@@ -20,6 +20,8 @@ xstr xstr_reserve(xstr string,size_t e_cap)
     xstrhdr *hd = get_hdr(string);
     size_t cap = hd->len+hd->free;
     if(cap>=e_cap) return string;
+    //@Notice: 防止 sizeof(xstrhdr)+e_cap+1 回绕
+    if(e_cap > SIZE_MAX-sizeof(xstrhdr)-1) return NULL;
     size_t tot = sizeof(xstrhdr)+e_cap+1;
     xstrhdr *tmp = xrealloc(hd,tot);
     if(tmp == NULL) return NULL;
@@ -33,7 +35,10 @@ xstr xstr_grow(xstr string,size_t need)
     xstrhdr *hd = get_hdr(string);
     if(hd->free>=need) return string;
     if(SIZE_MAX-hd->len <need) return NULL;
-    size_t new_cap = (hd->len+need)*2;
+    //@Notice: 按两倍申请,这里要防止 used*2 以及 sizeof(xstrhdr)+new_cap+1 回绕
+    size_t used = hd->len+need;
+    if(used > (SIZE_MAX-sizeof(xstrhdr)-1)/2) return NULL;
+    size_t new_cap = used*2;
     size_t tot = sizeof(xstrhdr)+new_cap+1;
     xstrhdr *tmp = xrealloc(hd,tot);
     if(tmp == NULL) return NULL;
@@ -95,18 +100,20 @@ xstr xstr_substr(const xstr string,size_t pos,size_t len)
 
 size_t xstr_len(const xstr string)
 {
-    if(string == NULL) return -1;
+    if(string == NULL) return (size_t)-1;
     return get_hdr(string)->len;
 }
 
 size_t xstr_freespace(const xstr string)
 {
-    if(string == NULL) return -1;
+    if(string == NULL) return (size_t)-1;
     return get_hdr(string)->free;
 }
 
 xstr xstr_append(xstr string,const char *src,size_t len)
 {
+    //@Notice: src为空指针时memcpy会直接段错误,必须在这里拦截
+    if(src == NULL && len > 0) return NULL;
     string = xstr_grow(string,len);
     if(string == NULL) return NULL;
     xstrhdr *hd = get_hdr(string);
@@ -140,8 +147,10 @@ xstr xstr_erase(xstr string,size_t pos,size_t d_len)
     if(string == NULL) return NULL;
     xstrhdr *hd = get_hdr(string);
     if(pos>=hd->len) return string;
-    if(pos+d_len>hd->len) d_len = hd->len-pos;
-    memmove(string+pos,string+pos+d_len,hd->len-(pos+d_len));
+    //@Notice: 用减法代替加法比较,避免 pos+d_len 回绕(比如 d_len=SIZE_MAX)
+    size_t left = hd->len-pos;
+    if(d_len > left) d_len = left;
+    memmove(string+pos,string+pos+d_len,hd->len-pos-d_len);
     hd->len-=d_len;
     hd->free+=d_len;
     hd->buf[hd->len]='\0';
@@ -192,6 +201,7 @@ xstr xstr_tolower(const xstr string)
     if(string == NULL) return xstr_create();
     xstrhdr *hd = get_hdr(string);
     xstr tmp = xstr_newlen(string,hd->len);
+    if(tmp == NULL) return NULL;
     xstrhdr *t_hd = get_hdr(tmp);
     for(size_t i=0;i<hd->len;++i)
         t_hd->buf[i]=tolower((unsigned char)t_hd->buf[i]);
@@ -203,6 +213,7 @@ xstr xstr_toupper(const xstr string)
     if(string == NULL) return xstr_create();
     xstrhdr *hd = get_hdr(string);
     xstr tmp = xstr_newlen(string,hd->len);
+    if(tmp == NULL) return NULL;
     xstrhdr *t_hd = get_hdr(tmp);
     for(size_t i=0;i<hd->len;++i)
         t_hd->buf[i]=toupper((unsigned char)t_hd->buf[i]);
@@ -217,6 +228,8 @@ int xstr_cmp(const xstr a,const xstr b)
     size_t a_len=xstr_len(a),b_len=xstr_len(b);
     int res = memcmp(a,b,xmin(a_len,b_len));
     if(res!=0) return res;
+    //@Notice: 之前漏了长度相等的情况,导致两个完全相同的串返回-1
+    if(a_len == b_len) return 0;
     return (a_len>b_len)?(1):(-1);
 }
 
@@ -228,26 +241,33 @@ bool xstr_empty(const xstr a)
 int xstr_find(const xstr string,const char *pat)
 {
     if(string == NULL || pat == NULL) return -1;
-    int slen = get_hdr(string)->len,plen = strlen(pat);
+    size_t slen = get_hdr(string)->len,plen = strlen(pat);
+    if(plen == 0) return 0;
     if(plen > slen) return -1;
-    int *nxt = xmalloc((slen+1)*sizeof(int));
-    memset(nxt,0,sizeof(int));
-    int j=0;
-    for(int i=1;i<plen;++i)
+
+    //@Notice: 失效函数表按plen申请.原来是按slen申请且只清零4字节,表中全是脏值;
+    //         而j==plen-1的判断也差了一位,导致匹配位置整体前移一格
+    size_t *nxt = xmalloc((plen+1)*sizeof(size_t));
+    if(nxt == NULL) return -1;
+
+    nxt[0]=0;
+    for(size_t i=1,j=0;i<plen;++i)
     {
-        while(j&&pat[i]!=pat[j]) j=nxt[j];
-        if(pat[i] == pat [j]) nxt[i+1]=j+1;
-        else nxt[i+1]=0;
+        while(j>0 && pat[i]!=pat[j]) j=nxt[j-1];
+        if(pat[i] == pat[j]) j++;
+        nxt[i]=j;
     }
-    j=0;
-    for(int i=0;i<slen;++i)
+
+    for(size_t i=0,j=0;i<slen;++i)
     {
-        while(j&&string[i]!=pat[j]) j=nxt[j];
+        while(j>0 && string[i]!=pat[j]) j=nxt[j-1];
         if(string[i] == pat[j]) j++;
-        if(j == plen-1)
+        if(j == plen)
         {
-            xfree(nxt);j=nxt[j];
-            return i-plen+1;
+            //@Notice: 原来是在free之后才读nxt[j],属于释放后使用
+            size_t pos = i-plen+1;
+            xfree(nxt);
+            return (int)pos;
         }
     }
     xfree(nxt);

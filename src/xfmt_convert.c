@@ -3,6 +3,38 @@
 #include "xfmt_private.h"
 #include "xstr.h"
 #include <stdint.h>
+#include <string.h>
+
+//@Notice: 把 n 个 ch 分块追加到 buffer 中.
+//         宽度width完全由格式串决定,是无界的量,不能再用固定长度的栈数组去承接,
+//         否则 {d:1000} 这类格式串会直接写穿栈(xstr本身是可增长的,直接写它即可).
+static bool append_repeat(xstr *buffer,char ch,size_t n)
+{
+    char tmp[TMP_BUFFER_SIZE];
+    memset(tmp,ch,sizeof(tmp));
+    while(n > 0)
+    {
+        size_t step = (n > sizeof(tmp))?(sizeof(tmp)):(n);
+        if(((*buffer)=xstr_append(*buffer,tmp,step)) == NULL) return false;
+        n -= step;
+    }
+    return true;
+}
+
+//@Notice: 浮点数三个出口共用的尾部:先按宽度补空格,再输出符号,最后输出正文
+static bool append_float_tail(xstr *buffer,const char *body,int len,bool is_neg,int width)
+{
+    int tot_len = (int)is_neg+len;
+    if(width > 0 && width > tot_len)
+    {
+        if(!append_repeat(buffer,' ',(size_t)(width-tot_len))) return false;
+    }
+    if(is_neg)
+    {
+        if(((*buffer)=xstr_append(*buffer,"-",1)) == NULL) return false;
+    }
+    return (((*buffer)=xstr_append(*buffer,body,(size_t)len)) != NULL);
+}
 
 void uint_to_str(unsigned int num,int base,const char *digits,char *buf,int *buf_len)
 {
@@ -65,21 +97,16 @@ bool append_int(xstr *buffer,int val,int width,char type)
 
     int tot_len = is_neg+len;
 
-    char res[TMP_BUFFER_SIZE];
-    int ptr = 0;
-
+    //@Notice: 符号先出,再补0,最后是数字,这样负数才能得到 -0042 而不是 00-42
+    if(is_neg)
+    {
+        if(((*buffer)=xstr_append(*buffer,"-",1)) == NULL) return false;
+    }
     if(width > 0 && width > tot_len)
     {
-        int pad = width-tot_len;
-        if(is_neg) res[ptr++] = '-';
-        for(int i=0;i<pad;++i) res[ptr++] = '0';
-        for(int i=0;i<len;++i) res[ptr++] = buf[i];
+        if(!append_repeat(buffer,'0',(size_t)(width-tot_len))) return false;
     }
-    else {
-        if(is_neg) res[ptr++] = '-';
-        for(int i=0;i<len;++i) res[ptr++] = buf[i];
-    }
-    return (((*buffer)=xstr_append(*buffer,res,ptr)) != NULL);
+    return (((*buffer)=xstr_append(*buffer,buf,(size_t)len)) != NULL);
 }
 
 bool append_uint(xstr *buffer,unsigned int val,int width)
@@ -88,16 +115,11 @@ bool append_uint(xstr *buffer,unsigned int val,int width)
     int len = 0;
     uint_to_str(val,10,"0123456789",buf,&len);
 
-    char res[TMP_BUFFER_SIZE];
-    int ptr = 0;
     if(width > 0 && width > len)
     {
-        int pad = width-len;
-        for(int i=0;i<pad;++i) res[ptr++] = '0';
+        if(!append_repeat(buffer,'0',(size_t)(width-len))) return false;
     }
-    for(int i=0;i<len;++i) res[ptr++] = buf[i];
-
-    return (((*buffer)=xstr_append(*buffer,res,ptr)) != NULL);
+    return (((*buffer)=xstr_append(*buffer,buf,(size_t)len)) != NULL);
 }
 
 bool append_double(xstr *buffer,double val,int width,int prec)
@@ -111,22 +133,86 @@ bool append_double(xstr *buffer,double val,int width,int prec)
     }
 
     if(prec > 15) prec=15; //Avoid p_pow leak
-    unsigned long long p_pow = 1;
-    for(int i=0;i<prec;++i)
+
+    char buf[DBL_BUFFER_SIZE];
+    int ptr = 0;
+
+    //@Notice: nan和inf无法用整数运算拆解,必须提前拦截,否则转换是未定义行为
+    if(val != val || val > DBL_MAX)
     {
-        if(p_pow > ULLONG_MAX/10)
-        {
-            p_pow = ULONG_MAX;
-            break;
-        }
-        p_pow*=10;
+        const char *word = (val != val)?("nan"):("inf");
+        while(*word) buf[ptr++] = *word++;
+        return append_float_tail(buffer,buf,ptr,is_neg,width);
     }
 
-    unsigned int i_part = (unsigned int)val;
-    unsigned int f_part = (unsigned int)((val-i_part)*p_pow+0.5);
+    //@Notice: 整数部分超出unsigned long long时,double自身也已不足19位有效数字,
+    //         故按1e18分块展开,有效位之外补0(与%f的精确低位可能不同)
+    if(val >= XFMT_ULL_MAX)
+    {
+        double x = val;
+        int shift = 0;
+        while(x >= 1e18)
+        {
+            x /= 1e18;
+            shift++;
+        }
 
-    char buf[TMP_BUFFER_SIZE<<1];
-    int ptr = 0;
+        unsigned long long head = (unsigned long long)x;
+        unsigned long long frac = (unsigned long long)((x-(double)head)*1e18);
+
+        char tmp[TMP_BUFFER_SIZE];
+        int t = 0;
+        if(head == 0) tmp[t++] = '0';
+        else
+        {
+            while(head > 0)
+            {
+                tmp[t++] = (head%10)+'0';
+                head/=10;
+            }
+        }
+        while(t > 0) buf[ptr++] = tmp[--t];
+
+        for(int i=17;i>=0;--i)
+        {
+            buf[ptr+i] = (char)((frac%10)+'0');
+            frac/=10;
+        }
+        ptr += 18;
+        for(int i=1;i<shift;++i)
+        {
+            memset(buf+ptr,'0',18);
+            ptr += 18;
+        }
+
+        if(prec > 0) //val>=2^64时小数部分必为0
+        {
+            buf[ptr++] = '.';
+            for(int i=0;i<prec;++i) buf[ptr++] = '0';
+        }
+        return append_float_tail(buffer,buf,ptr,is_neg,width);
+    }
+
+    unsigned long long p_pow = 1;
+    for(int i=0;i<prec;++i) p_pow*=10; //prec<=15,绝不会溢出
+
+    unsigned long long i_part = (unsigned long long)val;
+    //@Notice: 缩放用long double:若用double,0.35*10 会直接被舍入成3.5,
+    //         让本该舍去的位变成"恰好半值"而错误进位(printf用的是精确十进制展开)
+    long double scaled = ((long double)val-(long double)i_part)*(long double)p_pow;
+    unsigned long long f_part = (unsigned long long)scaled;
+    long double rem = scaled-(long double)f_part;
+
+    //@Notice: 与printf保持一致,采用"四舍六入五成双"(恰好为半值时取偶)
+    unsigned long long last = (prec > 0)?(f_part):(i_part);
+    if(rem > 0.5 || (rem == 0.5 && (last&1ULL))) f_part++;
+
+    //@Notice: 小数进位会顶到整数部分,必须在这里传播,否则会打印出':'这类越界字符
+    if(f_part >= p_pow)
+    {
+        f_part = 0;
+        i_part++;
+    }
 
     char tmp[TMP_BUFFER_SIZE];
     int t = 0;
@@ -143,32 +229,16 @@ bool append_double(xstr *buffer,double val,int width,int prec)
 
     if(prec > 0) buf[ptr++] = '.';
 
-    unsigned int div = (unsigned int)(p_pow/10);
+    unsigned long long div = p_pow/10;
     for(int i=0;i<prec;++i)
     {
-        int digit = (div>0)?(f_part/div):0;
-        buf[ptr++] = digit+'0';
-        if(div > 0)
-        {
-            f_part%=div;
-            div/=10;
-        }
+        int digit = (int)(f_part/div);
+        buf[ptr++] = (char)(digit+'0');
+        f_part%=div;
+        div/=10;
     }
 
-    int tot_len = is_neg+ptr;
-
-    char res[TMP_BUFFER_SIZE<<2];
-    int pos = 0;
-
-    if(width > 0 && width > tot_len)
-    {
-        int pad = width-tot_len;
-        for(int i=0;i<pad;++i) res[pos++]=' ';
-    }
-    if(is_neg) res[pos++] = '-';
-    for(int i=0;i<ptr;++i) res[pos++] = buf[i];
-
-    return (((*buffer)=xstr_append(*buffer,res,pos)) != NULL);
+    return append_float_tail(buffer,buf,ptr,is_neg,width);
 }
 
 bool append_str(xstr *buffer,const char *str)

@@ -10,6 +10,7 @@
 #include "xstr.h"
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 #include <assert.h>
 
 /* ============================================================
@@ -411,6 +412,204 @@ static int test_type_safety_index(void) {
 }
 
 /* ============================================================
+ * xstr 测试用例
+ * ============================================================ */
+
+/* 23. xstr 基本操作 */
+static int test_xstr_basic(void) {
+    TEST_BEGIN("xstr basic ops");
+    xstr s = xstr_create();
+    if (!s) TEST_FAIL("xstr_create failed");
+
+    s = xstr_append(s, "hello", 5);
+    if (!s) TEST_FAIL("xstr_append failed");
+    s = xstr_cat(s, " world");
+    if (strcmp(s, "hello world") != 0) { xstr_free(s); TEST_FAIL("append/cat mismatch"); }
+    if (xstr_len(s) != 11) { xstr_free(s); TEST_FAIL("length mismatch"); }
+
+    s = xstr_insert(s, 5, ",");
+    if (strcmp(s, "hello, world") != 0) { xstr_free(s); TEST_FAIL("insert mismatch"); }
+
+    s = xstr_erase(s, 5, 1);
+    if (strcmp(s, "hello world") != 0) { xstr_free(s); TEST_FAIL("erase mismatch"); }
+
+    /* src 为 NULL 时必须返回 NULL,而不是段错误 */
+    if (xstr_append(s, NULL, 4) != NULL) { xstr_free(s); TEST_FAIL("append NULL should fail"); }
+
+    xstr_clean(s);
+    if (xstr_len(s) != 0 || !xstr_empty(s)) { xstr_free(s); TEST_FAIL("clean mismatch"); }
+
+    xstr_free(s);
+    TEST_PASS("xstr basic ops");
+    return 0;
+}
+
+/* 24. xstr_cmp:相等的串必须返回 0 */
+static int test_xstr_cmp(void) {
+    TEST_BEGIN("xstr_cmp");
+    xstr a = xstr_new("abc"), b = xstr_new("abc");
+    xstr c = xstr_new("ab"),  d = xstr_new("abd");
+    if (!a || !b || !c || !d) TEST_FAIL("xstr_new failed");
+
+    if (xstr_cmp(a, b) != 0) TEST_FAIL("equal strings must compare equal");
+    if (xstr_cmp(a, c) <= 0) TEST_FAIL("longer string should be greater");
+    if (xstr_cmp(c, a) >= 0) TEST_FAIL("shorter string should be less");
+    if (xstr_cmp(c, d) >= 0) TEST_FAIL("'ab' should be less than 'abd'");
+    if (xstr_cmp(NULL, NULL) != 0) TEST_FAIL("NULL vs NULL should be 0");
+
+    xstr_free(a); xstr_free(b); xstr_free(c); xstr_free(d);
+    TEST_PASS("xstr_cmp");
+    return 0;
+}
+
+/* 25. xstr_find:返回的位置必须正确 */
+static int test_xstr_find(void) {
+    TEST_BEGIN("xstr_find");
+    xstr s = xstr_new("hello world, hello xfmt");
+    if (!s) TEST_FAIL("xstr_new failed");
+
+    if (xstr_find(s, "hello") != 0) { xstr_free(s); TEST_FAIL("find(\"hello\") should be 0"); }
+    if (xstr_find(s, "world") != 6) { xstr_free(s); TEST_FAIL("find(\"world\") should be 6"); }
+    if (xstr_find(s, "xfmt") != 19) { xstr_free(s); TEST_FAIL("find(\"xfmt\") should be 19"); }
+    if (xstr_find(s, "zzz") != -1) { xstr_free(s); TEST_FAIL("missing pattern should be -1"); }
+    if (xstr_find(s, "hello world, hello xfmt") != 0) { xstr_free(s); TEST_FAIL("whole string should be 0"); }
+    xstr_free(s);
+
+    /* 会触发失效函数回退的模式 */
+    xstr t = xstr_new("aabaabaaa");
+    if (!t) TEST_FAIL("xstr_new failed");
+    if (xstr_find(t, "aabaaa") != 3) { xstr_free(t); TEST_FAIL("fallback mismatch"); }
+    xstr_free(t);
+
+    TEST_PASS("xstr_find");
+    return 0;
+}
+
+/* 26. xstr_erase:d_len 超长时不能回绕 */
+static int test_xstr_erase_overflow(void) {
+    TEST_BEGIN("xstr_erase with SIZE_MAX");
+    xstr s = xstr_new("0123456789");
+    if (!s) TEST_FAIL("xstr_new failed");
+
+    s = xstr_erase(s, 5, (size_t)-1);
+    if (xstr_len(s) != 5) { xstr_free(s); TEST_FAIL("length should be 5"); }
+    if (strcmp(s, "01234") != 0) { xstr_free(s); TEST_FAIL("content should be \"01234\""); }
+
+    xstr_free(s);
+    TEST_PASS("xstr_erase with SIZE_MAX");
+    return 0;
+}
+
+/* ============================================================
+ * 回归测试用例
+ * ============================================================ */
+
+/* 27. 宽度不再写穿栈缓冲区 */
+static int test_wide_width(void) {
+    TEST_BEGIN("Wide width (regression)");
+    xstr s = xstr_create();
+    if (!s) TEST_FAIL("xstr_create failed");
+
+    FmtData args[] = { ANYTYPE(42) };
+    size_t written = xformat(&s, "{d:1000}", args, 1);
+    if (written != 1000) { xstr_free(s); TEST_FAIL("{d:1000} returned wrong length"); }
+    if (xstr_len(s) != 1000) { xstr_free(s); TEST_FAIL("{d:1000} buffer length wrong"); }
+    if (s[0] != '0' || strcmp(s + 998, "42") != 0) { xstr_free(s); TEST_FAIL("{d:1000} content wrong"); }
+
+    xstr_clean(s);
+    FmtData fargs[] = { ANYTYPE(3.14) };
+    written = xformat(&s, "{f:600.2}", fargs, 1);
+    if (written != 600) { xstr_free(s); TEST_FAIL("{f:600.2} returned wrong length"); }
+    if (strcmp(s + 596, "3.14") != 0) { xstr_free(s); TEST_FAIL("{f:600.2} content wrong"); }
+
+    /* 负数补零时符号必须在最前面 */
+    xstr_clean(s);
+    FmtData nargs[] = { ANYTYPE(-42) };
+    written = xformat(&s, "{d:8}", nargs, 1);
+    if (strcmp(s, "-0000042") != 0) { xstr_free(s); TEST_FAIL("negative zero padding wrong"); }
+
+    xstr_free(s);
+    TEST_PASS("Wide width");
+    return 0;
+}
+
+/* 28. 浮点进位与半值取偶 */
+static int test_float_rounding(void) {
+    TEST_BEGIN("Float rounding (regression)");
+    struct { const char *fmt; double val; const char *want; } cases[] = {
+        {"{f:.2}", 0.999,  "1.00"},  /* 修复前输出 "0.:0" */
+        {"{f:.2}", 2.675,  "2.67"},  /* 2.675 的二进制值略小于 2.675 */
+        {"{f:.0}", 0.6,    "1"},     /* 修复前 .0 直接截断为 "0" */
+        {"{f:.0}", 2.5,    "2"},     /* 半值取偶 */
+        {"{f:.0}", 3.5,    "4"},
+        {"{f:.1}", 0.25,   "0.2"},   /* 半值取偶 */
+        {"{f:.0}", 0.5,    "0"}
+        //@Notice: 0.35 这类值(精确值略小于0.35)要靠long double缩放才能和printf一致,
+        //         在 long double==double 的平台(如部分ARM)或valgrind下会输出"0.4",故不作断言
+    };
+    for (unsigned i = 0; i < sizeof(cases)/sizeof(cases[0]); i++) {
+        xstr s = xstr_create();
+        if (!s) TEST_FAIL("xstr_create failed");
+        FmtData args[] = { ANYTYPE(cases[i].val) };
+        xformat(&s, cases[i].fmt, args, 1);
+        if (strcmp(s, cases[i].want) != 0) {
+            printf("  fmt=%s val=%g got \"%s\" want \"%s\"\n", cases[i].fmt, cases[i].val, s, cases[i].want);
+            xstr_free(s);
+            TEST_FAIL("float rounding mismatch");
+        }
+        xstr_free(s);
+    }
+    TEST_PASS("Float rounding");
+    return 0;
+}
+
+/* 29. inf/nan 不能被整型转换吃掉 */
+static int test_float_special(void) {
+    TEST_BEGIN("Float special values (regression)");
+    xstr s = xstr_create();
+    if (!s) TEST_FAIL("xstr_create failed");
+
+    FmtData pinf[] = { ANYTYPE((double)INFINITY) };
+    FmtData ninf[] = { ANYTYPE(-(double)INFINITY) };
+    FmtData nanv[] = { ANYTYPE((double)NAN) };
+
+    xformat(&s, "{f:.2}", pinf, 1);
+    if (strcmp(s, "inf") != 0) { xstr_free(s); TEST_FAIL("+inf should print \"inf\""); }
+    xstr_clean(s);
+    xformat(&s, "{f:.2}", ninf, 1);
+    if (strcmp(s, "-inf") != 0) { xstr_free(s); TEST_FAIL("-inf should print \"-inf\""); }
+    xstr_clean(s);
+    xformat(&s, "{f:.2}", nanv, 1);
+    if (strcmp(s, "nan") != 0) { xstr_free(s); TEST_FAIL("nan should print \"nan\""); }
+    xstr_clean(s);
+    xformat(&s, "{f:8.2}", pinf, 1);
+    if (strcmp(s, "     inf") != 0) { xstr_free(s); TEST_FAIL("width padding for inf wrong"); }
+
+    xstr_free(s);
+    TEST_PASS("Float special values");
+    return 0;
+}
+
+/* 30. 整数部分超出 64 位的浮点数不能被截断成 0 */
+static int test_float_large(void) {
+    TEST_BEGIN("Large float (regression)");
+    xstr s = xstr_create();
+    if (!s) TEST_FAIL("xstr_create failed");
+
+    FmtData args[] = { ANYTYPE(1e20) };
+    xformat(&s, "{f:.2}", args, 1);
+    if (strcmp(s, "100000000000000000000.00") != 0) {
+        printf("  1e20 got \"%s\"\n", s);
+        xstr_free(s);
+        TEST_FAIL("1e20 should be expanded instead of becoming 0");
+    }
+
+    xstr_free(s);
+    TEST_PASS("Large float");
+    return 0;
+}
+
+/* ============================================================
  * 主函数
  * ============================================================ */
 
@@ -441,7 +640,15 @@ int main(void) {
         test_error_args_null,
         test_ptr,
         test_type_safety_index,
-        test_long_string
+        test_long_string,
+        test_xstr_basic,
+        test_xstr_cmp,
+        test_xstr_find,
+        test_xstr_erase_overflow,
+        test_wide_width,
+        test_float_rounding,
+        test_float_special,
+        test_float_large
     };
     int num_tests = sizeof(tests) / sizeof(test_func);
     int passed = 0;
