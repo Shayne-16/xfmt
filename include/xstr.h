@@ -1,5 +1,5 @@
-#ifndef __XEDIT_UTILS_XSTR__
-#define __XEDIT_UTILS_XSTR__
+#ifndef XSTR_H
+#define XSTR_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -17,11 +17,15 @@ typedef struct xstr_header
 #ifdef __cplusplus
 extern "C"{
 #endif
+//@Notice: 除NULL外,所有返回xstr的函数都可能失败并返回NULL,调用方需要判断
 xstr xstr_create(void);
 xstr xstr_new(const char*);
 xstr xstr_newlen(const char*,size_t);
+//@Notice: substr/copy/cut/tolower/toupper 会返回一块"新"内存,
+//         不会修改原串;调用方必须自己xstr_free()新串,否则原指针会泄漏
 xstr xstr_substr(const xstr,size_t,size_t);
 
+//@Notice: 串为NULL时这两个函数返回(size_t)-1,而不是0
 size_t xstr_len(const xstr);
 size_t xstr_freespace(const xstr);
 

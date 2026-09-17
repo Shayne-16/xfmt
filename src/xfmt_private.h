@@ -7,8 +7,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <limits.h>
+#include <float.h>
 
 #define TMP_BUFFER_SIZE 64
+//@Notice: 浮点缓冲要装下 double 最大整数部分的展开(~309位)+小数点+最大精度15位
+#define DBL_BUFFER_SIZE 384
+//@Notice: 整数部分达到这个量级,就无法再用 unsigned long long 拆解
+#define XFMT_ULL_MAX ((double)ULLONG_MAX)
 #define XFMT_ERROR  ((size_t)-1)
 
 void uint_to_str(unsigned int,int,const char*,char*,int*);

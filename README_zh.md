@@ -59,7 +59,7 @@ int main()
     xstr s = xstr_create();
     if(s == NULL) return -1;
 
-    size_t buf_len = xformat(s,"42 = {d}, PI = {f:3.2}, ptr(num) = {p}",args,3);
+    size_t buf_len = xformat(&s,"42 = {d}, PI = {f:3.2}, ptr(num) = {p}",args,3);
 
     if(buf_len == ((size_t)-1))
     {
@@ -70,7 +70,7 @@ int main()
 
     xstr_clean(s);
 
-    xformat(s,"{0d} = {0x} = {0b}",args,1);
+    xformat(&s,"{0d} = {0x} = {0b}",args,1);
     printf("s = %s\n",s);
 
     xstr_free(s);

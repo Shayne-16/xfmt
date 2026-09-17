@@ -86,7 +86,10 @@ size_t xformat(xstr *buffer,const char *fmt,const FmtData *args,size_t cnt)
                 break;
             case STATE_INDEX:
                 if(ch >= '0' && ch <= '9')
-                    arg_idx = arg_idx*10+(ch-'0');
+                {
+                    //@Notice: 饱和累加,避免超长数字串把size_t撑溢出
+                    if(arg_idx <= (SIZE_MAX-9)/10) arg_idx = arg_idx*10+(size_t)(ch-'0');
+                }
                 else if(check_char(ch)) type=ch,state = STATE_TYPE;
                 else if(ch == '}')
                 {
@@ -118,9 +121,9 @@ size_t xformat(xstr *buffer,const char *fmt,const FmtData *args,size_t cnt)
                 }
                 else if(ch == '}')
                 {
-                    int idx = (arg_idx != ((size_t)-1))?(arg_idx):((int)seq);
+                    size_t idx = (arg_idx != ((size_t)-1))?(arg_idx):(seq);
                     if(arg_idx == ((size_t)-1)) seq++;
-                    if(idx>=0 && idx<cnt)
+                    if(idx < cnt)
                     {
                         if(!append_any(buffer,&args[idx],type,width,prec)) return XFMT_ERROR;
                     }
@@ -141,12 +144,13 @@ size_t xformat(xstr *buffer,const char *fmt,const FmtData *args,size_t cnt)
             case STATE_SPEC:
                 if(ch >= '0' && ch <= '9')
                 {
+                    //@Notice: 饱和累加,避免超长数字串把int撑溢出(UB)
                     if(is_prec)
                     {
                         if(prec == -1) prec = 0;
-                        prec = prec*10+(ch-'0');
+                        if(prec <= (INT_MAX-9)/10) prec = prec*10+(ch-'0');
                     }
-                    else width = width*10+(ch-'0');
+                    else if(width <= (INT_MAX-9)/10) width = width*10+(ch-'0');
                 }
                 else if(ch == '.')
                 {
@@ -155,10 +159,10 @@ size_t xformat(xstr *buffer,const char *fmt,const FmtData *args,size_t cnt)
                 }
                 else if(ch == '}')
                 {
-                    int idx = (arg_idx != ((size_t)-1))?(arg_idx):((int)seq);
+                    size_t idx = (arg_idx != ((size_t)-1))?(arg_idx):(seq);
                     if(arg_idx == ((size_t)-1)) seq++;
                     //@Notice: 注意else的配对对象,尽量用{}明确作用域!
-                    if(idx>=0 && idx < cnt)
+                    if(idx < cnt)
                     {
                         if(!append_any(buffer,&args[idx],type,width,prec)) return XFMT_ERROR;
                     }
