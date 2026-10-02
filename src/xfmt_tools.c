@@ -5,11 +5,12 @@ bool check_type(char type,FmtType arg_type)
     switch(type)
     {
         case 'd':
+            return arg_type == FMT_INT;
         case 'b':
         case 'o':
         case 'x':
         case 'X':
-            return arg_type == FMT_INT;
+            return arg_type == FMT_INT || arg_type == FMT_UINT;
         case 'u':
             return arg_type == FMT_UINT;
         case 'f':
