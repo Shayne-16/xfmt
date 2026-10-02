@@ -47,7 +47,7 @@ int xstr_find(const xstr,const char*);
 
 xstr xstr_reserve(xstr,size_t);
 xstr xstr_grow(xstr,size_t);
-void xstr_shrink(xstr);
+xstr xstr_shrink(xstr);
 
 xstr xstr_clean(xstr);
 void xstr_free(xstr);

@@ -46,15 +46,16 @@ xstr xstr_grow(xstr string,size_t need)
     return tmp->buf;
 }
 
-void xstr_shrink(xstr string)
+xstr xstr_shrink(xstr string)
 {
-    if(string == NULL) return;
+    if(string == NULL) return NULL;
     xstrhdr *hd = get_hdr(string);
-    if(hd->free == 0) return;
+    if(hd->free == 0) return hd->buf;
     size_t tot = sizeof(xstrhdr)+hd->len+1;
     xstrhdr *tmp = xrealloc(hd,tot);
-    if(tmp == NULL) return;
+    if(tmp == NULL) return NULL;
     tmp->free = 0;
+    return tmp->buf;
 }
 
 xstr xstr_create()
